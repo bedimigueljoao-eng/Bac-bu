@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,7 +31,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -51,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.roletavision.studio.engine.BacBoOutcome
 import com.roletavision.studio.engine.BacBoSuggestion
 import com.roletavision.studio.engine.StrategyPerformance
@@ -60,14 +59,19 @@ import com.roletavision.studio.ui.MainUiState
 import com.roletavision.studio.ui.theme.BankerRed
 import com.roletavision.studio.ui.theme.BankerRedBright
 import com.roletavision.studio.ui.theme.BorderSlate
+import com.roletavision.studio.ui.theme.BorderSubtle
+import com.roletavision.studio.ui.theme.DarkInk
+import com.roletavision.studio.ui.theme.EmeraldBright
 import com.roletavision.studio.ui.theme.EmeraldWin
+import com.roletavision.studio.ui.theme.JetBrainsMonoFamily
 import com.roletavision.studio.ui.theme.ObsidianBg
 import com.roletavision.studio.ui.theme.ObsidianCard
-import com.roletavision.studio.ui.theme.ObsidianSurface
 import com.roletavision.studio.ui.theme.PlayerBlue
 import com.roletavision.studio.ui.theme.PlayerBlueBright
+import com.roletavision.studio.ui.theme.PlayerBlueLight
 import com.roletavision.studio.ui.theme.RoseLoss
 import com.roletavision.studio.ui.theme.SlateMuted
+import com.roletavision.studio.ui.theme.SlateSecondary
 import com.roletavision.studio.ui.theme.SlateText
 import com.roletavision.studio.ui.theme.TieGold
 import com.roletavision.studio.ui.theme.TieGoldBright
@@ -107,30 +111,31 @@ fun StrategiesLearningScreen(
         AlertDialog(
             onDismissRequest = { selectedStrategy = null },
             containerColor = ObsidianCard,
-            title = { Text(sp.name, style = MaterialTheme.typography.titleMedium) },
+            title = { Text(sp.name, style = MaterialTheme.typography.titleMedium, color = SlateText) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(sp.description, style = MaterialTheme.typography.bodySmall, color = SlateText)
-                    Text("Condição: ${sp.activationConditions}", style = MaterialTheme.typography.bodySmall, color = TieGoldBright)
+                    Text(sp.description, fontSize = 12.sp, color = SlateSecondary)
+                    Text("Condição: ${sp.activationConditions}", fontSize = 12.sp, color = TieGoldBright)
                     Text(
                         text = String.format(
                             Locale.US,
                             "Peso Adaptativo: %.2f · Geral: %.1f%% (%d) · Últ. 50: %.1f%% · Rec. 25: %.1f%%",
                             sp.adaptiveWeight, sp.hitRatePct, sp.suggestionsCount, sp.last50HitRatePct, sp.recent25HitRatePct
                         ),
-                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.sp,
                         color = SlateMuted
                     )
                     if (sp.bestSequences.isNotEmpty()) {
-                        Text("Melhores sequências: ${sp.bestSequences.joinToString(" · ")}", style = MaterialTheme.typography.bodySmall, color = EmeraldWin)
+                        Text("Melhores sequências: ${sp.bestSequences.joinToString(" · ")}", fontSize = 11.sp, color = EmeraldBright)
                     }
                     if (sp.worstSequences.isNotEmpty()) {
-                        Text("Piores sequências: ${sp.worstSequences.joinToString(" · ")}", style = MaterialTheme.typography.bodySmall, color = RoseLoss)
+                        Text("Piores sequências: ${sp.worstSequences.joinToString(" · ")}", fontSize = 11.sp, color = RoseLoss)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { selectedStrategy = null }) { Text("Fechar") }
+                TextButton(onClick = { selectedStrategy = null }) { Text("Fechar", color = TieGoldBright) }
             }
         )
     }
@@ -139,23 +144,94 @@ fun StrategiesLearningScreen(
         modifier = modifier
             .fillMaxSize()
             .background(ObsidianBg),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Memória Contínua Global card (exact blue-bordered card from original IA tab)
         item {
-            FlowRow(
-                modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+            val mem = state.prefs.persistentMemory
+            val learning = state.analysis.learning
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ObsidianCard)
+                    .border(1.dp, PlayerBlue.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Memória Contínua Global", style = MaterialTheme.typography.titleMedium, color = PlayerBlueLight)
+                        Text(
+                            text = "${mem.totalLearnedRounds} rodadas aprendidas em ${mem.sessionsCount} sessões (preservada ao Zerar 0%).",
+                            fontSize = 11.sp,
+                            color = SlateMuted
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onClearPersistentMemory,
+                        shape = RoundedCornerShape(8.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, RoseLoss.copy(alpha = 0.45f)),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.testTag("clear_persistent_memory_button")
+                    ) {
+                        Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(14.dp), tint = RoseLoss)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Limpar", fontSize = 11.sp, color = RoseLoss)
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    InfoMetricCell("Rodadas Mem.", "${mem.totalLearnedRounds}", PlayerBlueBright, Modifier.weight(1f))
+                    InfoMetricCell("Sessões", "${mem.sessionsCount}", SlateText, Modifier.weight(1f))
+                    InfoMetricCell("Trans. [N,C]", "${mem.numberColorTransitions.size}", TieGoldBright, Modifier.weight(1f))
+                    InfoMetricCell(
+                        "OOS Hit",
+                        String.format(Locale.US, "%.1f%%", learning.outOfSampleHitRatePct),
+                        EmeraldBright,
+                        Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // Segmented Pill Sub-Tab Switcher (matching bg-[#0B0F17] + bg-blue-600 active pill)
+        item {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ObsidianCard)
+                    .border(1.dp, BorderSlate, RoundedCornerShape(10.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 SubSection.entries.forEach { s ->
-                    FilterChip(
-                        selected = section == s,
-                        onClick = { section = s },
-                        label = { Text(s.label, style = MaterialTheme.typography.labelSmall) },
-                        modifier = Modifier.testTag("subtab_${s.name.lowercase()}")
-                    )
+                    val selected = section == s
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (selected) PlayerBlue else ObsidianBg)
+                            .clickable { section = s }
+                            .padding(vertical = 9.dp)
+                            .testTag("subtab_${s.name.lowercase()}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = s.label,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) Color.White else SlateMuted
+                        )
+                    }
                 }
             }
         }
@@ -165,12 +241,12 @@ fun StrategiesLearningScreen(
                 item {
                     Column(
                         modifier = Modifier
-                            .widthIn(max = 680.dp)
+                            .widthIn(max = 760.dp)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(ObsidianCard)
-                            .border(1.dp, BorderSlate, RoundedCornerShape(14.dp))
-                            .padding(12.dp),
+                            .border(1.dp, BorderSlate, RoundedCornerShape(12.dp))
+                            .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text("Simulador de Corte Mínimo (58% / 64% / 70%)", style = MaterialTheme.typography.titleSmall, color = SlateText)
@@ -180,12 +256,13 @@ fun StrategiesLearningScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(ObsidianSurface)
+                                        .background(ObsidianBg)
+                                        .border(1.dp, BorderSlate, RoundedCornerShape(8.dp))
                                         .padding(8.dp)
                                 ) {
-                                    Text("Corte ${c.thresholdPct}%", style = MaterialTheme.typography.labelSmall, color = TieGoldBright)
-                                    Text("${c.hits}/${c.entries} (${String.format(Locale.US, "%.1f%%", c.hitRatePct)})", style = MaterialTheme.typography.labelMedium, color = SlateText)
-                                    Text("Seletiv. ${String.format(Locale.US, "%.0f%%", c.selectivityPct)}", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
+                                    Text("Corte ${c.thresholdPct}%", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = TieGoldBright)
+                                    Text("${c.hits}/${c.entries} (${String.format(Locale.US, "%.1f%%", c.hitRatePct)})", fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SlateText)
+                                    Text("Seletiv. ${String.format(Locale.US, "%.0f%%", c.selectivityPct)}", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = SlateMuted)
                                 }
                             }
                         }
@@ -202,7 +279,7 @@ fun StrategiesLearningScreen(
                     }
                     Column(
                         modifier = Modifier
-                            .widthIn(max = 680.dp)
+                            .widthIn(max = 760.dp)
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(ObsidianCard)
@@ -216,23 +293,25 @@ fun StrategiesLearningScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(strat.name, style = MaterialTheme.typography.titleSmall, color = SlateText, modifier = Modifier.weight(1f))
+                            Text(strat.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = SlateText, modifier = Modifier.weight(1f))
                             Text(
                                 text = if (sig.active) "ATIV: ${sig.suggestion.name}" else "INATIVA",
-                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
                                 color = if (sig.active) sideColor else SlateMuted,
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                        Text(sig.reason, style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                        Text(sig.reason, fontSize = 11.sp, color = SlateMuted)
                         Text(
                             text = String.format(
                                 Locale.US,
                                 "Peso %.2f · Geral %.1f%% (%d) · 50: %.1f%% · 25: %.1f%%",
                                 strat.adaptiveWeight, strat.hitRatePct, strat.suggestionsCount, strat.last50HitRatePct, strat.recent25HitRatePct
                             ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = SlateText
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 10.sp,
+                            color = SlateSecondary
                         )
                     }
                 }
@@ -240,84 +319,50 @@ fun StrategiesLearningScreen(
 
             SubSection.LEARNING -> {
                 val learning = state.analysis.learning
-                val mem = state.prefs.persistentMemory
                 item {
                     Column(
                         modifier = Modifier
-                            .widthIn(max = 680.dp)
+                            .widthIn(max = 760.dp)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(ObsidianCard)
-                            .border(1.dp, BorderSlate, RoundedCornerShape(14.dp))
+                            .border(1.dp, BorderSlate, RoundedCornerShape(12.dp))
                             .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("Aprendizagem Contínua & Auditoria Brier", style = MaterialTheme.typography.titleMedium, color = SlateText)
+                        Text("Auditoria de Erros, Calibração Brier & OOS", style = MaterialTheme.typography.titleMedium, color = SlateText)
                         Text(
-                            text = "Brier Score: ${learning.brierScore?.let { String.format(Locale.US, "%.4f", it) } ?: "--"} · Amortecimento: ${String.format(Locale.US, "%.2f", learning.calibrationDampingFactor)} · OOS: ${String.format(Locale.US, "%.1f%% (%d)", learning.outOfSampleHitRatePct, learning.outOfSampleSamples)}",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "Brier: ${learning.brierScore?.let { String.format(Locale.US, "%.4f", it) } ?: "--"} · Amortecimento: ${String.format(Locale.US, "%.2f", learning.calibrationDampingFactor)} · OOS: ${String.format(Locale.US, "%.1f%% (%d)", learning.outOfSampleHitRatePct, learning.outOfSampleSamples)}",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 11.sp,
                             color = SlateMuted
                         )
                         if (!learning.overfitWarning.isNullOrBlank()) {
-                            Text(learning.overfitWarning, style = MaterialTheme.typography.bodySmall, color = TieGoldBright)
+                            Text(learning.overfitWarning, fontSize = 11.sp, color = TieGoldBright)
                         }
                         learning.calibrationBuckets.forEach { b ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(ObsidianSurface)
-                                    .padding(8.dp),
+                                    .background(ObsidianBg)
+                                    .border(1.dp, BorderSlate, RoundedCornerShape(8.dp))
+                                    .padding(9.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Faixa ${b.band} (${b.samples})", style = MaterialTheme.typography.labelSmall, color = SlateText)
+                                Text("Faixa ${b.band} (${b.samples})", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = SlateText)
                                 Text(
                                     text = String.format(Locale.US, "Prev %.1f%% vs Real %.1f%%", b.predictedAvgPct, b.actualHitRatePct),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (b.calibrationGapPct >= 0) EmeraldWin else RoseLoss
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    color = if (b.calibrationGapPct >= 0) EmeraldBright else RoseLoss
                                 )
                             }
                         }
                         if (learning.topFailureCauses.isNotEmpty()) {
-                            Text("Principais Causas de Erro", style = MaterialTheme.typography.titleSmall, color = RoseLoss)
+                            Text("Principais Causas de Erro", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = RoseLoss)
                             learning.topFailureCauses.forEach { cause ->
-                                Text("• ${cause.cause} (${cause.count}x)", style = MaterialTheme.typography.bodySmall, color = SlateText)
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Column(
-                        modifier = Modifier
-                            .widthIn(max = 680.dp)
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(ObsidianCard)
-                            .border(1.dp, PlayerBlue.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Memória Global Entre Sessões", style = MaterialTheme.typography.titleMedium, color = PlayerBlueBright)
-                                Text(
-                                    text = "${mem.totalLearnedRounds} rodadas aprendidas em ${mem.sessionsCount} sessões (sobrevive ao Zerar 0%).",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = SlateMuted
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = onClearPersistentMemory,
-                                modifier = Modifier.testTag("clear_persistent_memory_button")
-                            ) {
-                                Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(16.dp), tint = RoseLoss)
-                                Spacer(Modifier.width(4.dp))
-                                Text("Limpar", color = RoseLoss)
+                                Text("• ${cause.cause} (${cause.count}x)", fontSize = 11.sp, color = SlateSecondary)
                             }
                         }
                     }
@@ -325,17 +370,16 @@ fun StrategiesLearningScreen(
             }
 
             SubSection.HISTORY_TESTS -> {
-                // Self-Tests Runner Card
                 item {
                     Column(
                         modifier = Modifier
-                            .widthIn(max = 680.dp)
+                            .widthIn(max = 760.dp)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(ObsidianCard)
-                            .border(1.dp, BorderSlate, RoundedCornerShape(14.dp))
+                            .border(1.dp, BorderSlate, RoundedCornerShape(12.dp))
                             .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -347,23 +391,26 @@ fun StrategiesLearningScreen(
                                 state.testReport?.let { rep ->
                                     Text(
                                         text = "${rep.passed}/${rep.total} aprovados às ${rep.executedAt}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (rep.failed == 0) EmeraldWin else RoseLoss
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 10.sp,
+                                        color = if (rep.failed == 0) EmeraldBright else RoseLoss
                                     )
                                 }
                             }
                             Button(
                                 onClick = onRunSelfTests,
                                 enabled = !state.isRunningTests,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = EmeraldWin, contentColor = DarkInk),
                                 modifier = Modifier.testTag("run_self_tests_button")
                             ) {
                                 if (state.isRunningTests) {
-                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = DarkInk)
                                 } else {
-                                    Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(15.dp), tint = DarkInk)
                                 }
                                 Spacer(Modifier.width(6.dp))
-                                Text("Executar Testes")
+                                Text("Executar Testes", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DarkInk)
                             }
                         }
 
@@ -372,7 +419,8 @@ fun StrategiesLearningScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(ObsidianSurface)
+                                    .background(ObsidianBg)
+                                    .border(1.dp, BorderSlate, RoundedCornerShape(8.dp))
                                     .padding(8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.Top
@@ -380,64 +428,90 @@ fun StrategiesLearningScreen(
                                 Icon(
                                     imageVector = if (tc.passed) Icons.Default.CheckCircle else Icons.Default.Close,
                                     contentDescription = null,
-                                    tint = if (tc.passed) EmeraldWin else RoseLoss,
-                                    modifier = Modifier.size(16.dp)
+                                    tint = if (tc.passed) EmeraldBright else RoseLoss,
+                                    modifier = Modifier.size(15.dp)
                                 )
                                 Column {
-                                    Text(tc.name, style = MaterialTheme.typography.labelLarge, color = SlateText)
-                                    Text(tc.details, style = MaterialTheme.typography.bodySmall, color = SlateMuted)
+                                    Text(tc.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = SlateText)
+                                    Text(tc.details, fontSize = 11.sp, color = SlateMuted)
                                 }
                             }
                         }
                     }
                 }
 
-                // Export / Restore + Filters
                 item {
                     Column(
                         modifier = Modifier
-                            .widthIn(max = 680.dp)
+                            .widthIn(max = 760.dp)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(ObsidianCard)
-                            .border(1.dp, BorderSlate, RoundedCornerShape(14.dp))
+                            .border(1.dp, BorderSlate, RoundedCornerShape(12.dp))
                             .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text("Histórico Completo (${filteredHistory.size})", style = MaterialTheme.typography.titleMedium, color = SlateText)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            OutlinedButton(onClick = onExportJsonBackup, modifier = Modifier.testTag("export_json_button")) {
-                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                            OutlinedButton(
+                                onClick = onExportJsonBackup,
+                                shape = RoundedCornerShape(8.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
+                                modifier = Modifier.testTag("export_json_button")
+                            ) {
+                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Backup JSON")
+                                Text("Backup JSON", fontSize = 11.sp, color = SlateText)
                             }
-                            OutlinedButton(onClick = onExportCsv, modifier = Modifier.testTag("export_csv_button")) {
-                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                            OutlinedButton(
+                                onClick = onExportCsv,
+                                shape = RoundedCornerShape(8.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
+                                modifier = Modifier.testTag("export_csv_button")
+                            ) {
+                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("CSV")
+                                Text("CSV", fontSize = 11.sp, color = SlateText)
                             }
-                            OutlinedButton(onClick = onImportJsonBackup, modifier = Modifier.testTag("restore_json_button")) {
-                                Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
+                            OutlinedButton(
+                                onClick = onImportJsonBackup,
+                                shape = RoundedCornerShape(8.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
+                                modifier = Modifier.testTag("restore_json_button")
+                            ) {
+                                Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Restaurar JSON")
+                                Text("Restaurar JSON", fontSize = 11.sp, color = SlateText)
                             }
                         }
+
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(null to "Todos", BacBoOutcome.P to "Azul", BacBoOutcome.B to "Vermelho", BacBoOutcome.T to "Empate").forEach { (out, lbl) ->
-                                FilterChip(
-                                    selected = outcomeFilter == out,
-                                    onClick = { outcomeFilter = out },
-                                    label = { Text(lbl, style = MaterialTheme.typography.labelSmall) }
-                                )
+                                val active = outcomeFilter == out
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (active) TieGoldBright else ObsidianBg)
+                                        .border(1.dp, if (active) TieGoldBright else BorderSubtle, RoundedCornerShape(8.dp))
+                                        .clickable { outcomeFilter = out }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = lbl,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (active) DarkInk else SlateSecondary
+                                    )
+                                }
                             }
                         }
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            label = { Text("Filtrar padrão ou sequência (ex: PBP, TOTAL 12)") },
+                            label = { Text("Filtrar padrão ou sequência (ex: PBP, TOTAL 12)", fontSize = 11.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -452,7 +526,7 @@ fun StrategiesLearningScreen(
                     }
                     Row(
                         modifier = Modifier
-                            .widthIn(max = 680.dp)
+                            .widthIn(max = 760.dp)
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
                             .background(ObsidianCard)
@@ -474,6 +548,7 @@ fun StrategiesLearningScreen(
                             ) {
                                 Text(
                                     text = round.winningTotal?.toString() ?: round.outcome.name,
+                                    fontFamily = JetBrainsMonoFamily,
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -481,19 +556,21 @@ fun StrategiesLearningScreen(
                             Column {
                                 Text(
                                     text = "#${round.roundNumber} · ${formatOutcomeShort(round.outcome)} · ${round.source.uppercase()}",
-                                    style = MaterialTheme.typography.labelLarge,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = SlateText
                                 )
                                 if (round.readingStatus == "corrected" && round.originalReading != null) {
                                     Text(
                                         text = "Corrigida (orig: ${round.originalReading.outcome.name} ${round.originalReading.winningTotal ?: ""})",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 10.sp,
                                         color = TieGoldBright
                                     )
                                 } else if (round.predictionBefore != null && round.predictionBefore.recommendedBet.name != "NONE") {
                                     Text(
                                         text = "Previsto: ${round.predictionBefore.recommendedBet.name}",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 10.sp,
                                         color = SlateMuted
                                     )
                                 }
@@ -502,7 +579,8 @@ fun StrategiesLearningScreen(
                         if (round.playerTotal != null && round.bankerTotal != null) {
                             Text(
                                 text = "${round.playerTotal}×${round.bankerTotal}",
-                                style = MaterialTheme.typography.labelMedium,
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 12.sp,
                                 color = SlateText
                             )
                         }
@@ -510,5 +588,25 @@ fun StrategiesLearningScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun InfoMetricCell(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(ObsidianBg)
+            .border(1.dp, BorderSlate, RoundedCornerShape(8.dp))
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(label, fontSize = 10.sp, color = SlateMuted)
+        Text(value, fontFamily = JetBrainsMonoFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = valueColor)
     }
 }

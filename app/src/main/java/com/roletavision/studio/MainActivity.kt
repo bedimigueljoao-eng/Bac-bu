@@ -9,25 +9,35 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,11 +49,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -60,13 +77,16 @@ import com.roletavision.studio.ui.screens.IntegratedBrowserScreen
 import com.roletavision.studio.ui.screens.LiveTableScreen
 import com.roletavision.studio.ui.screens.PatternsScreen
 import com.roletavision.studio.ui.screens.StrategiesLearningScreen
+import com.roletavision.studio.ui.theme.BorderSlate
+import com.roletavision.studio.ui.theme.DarkInk
+import com.roletavision.studio.ui.theme.EmeraldWin
 import com.roletavision.studio.ui.theme.ObsidianBg
-import com.roletavision.studio.ui.theme.ObsidianSurface
-import com.roletavision.studio.ui.theme.PlayerBlueBg
-import com.roletavision.studio.ui.theme.PlayerBlueBright
+import com.roletavision.studio.ui.theme.OutfitFamily
 import com.roletavision.studio.ui.theme.RoletaVisionTheme
 import com.roletavision.studio.ui.theme.SlateMuted
 import com.roletavision.studio.ui.theme.SlateText
+import com.roletavision.studio.ui.theme.TieGold
+import com.roletavision.studio.ui.theme.TieGoldBright
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,18 +104,18 @@ data object RouteEstrategias
 @Serializable
 data object RouteNavegador
 
-private data class NavDestinationItem(
+private data class TopTabItem(
     val route: Any,
-    val label: String,
-    val icon: ImageVector,
+    val wideLabel: String,
+    val compactLabel: String,
     val testTag: String
 )
 
-private val TopNavItems = listOf(
-    NavDestinationItem(RouteMesa, "Mesa", Icons.Default.Casino, "nav_mesa"),
-    NavDestinationItem(RoutePadroes, "Padrões", Icons.Default.Analytics, "nav_padroes"),
-    NavDestinationItem(RouteEstrategias, "16 Estrat.", Icons.Default.Psychology, "nav_estrategias"),
-    NavDestinationItem(RouteNavegador, "Navegador", Icons.Default.Language, "nav_navegador")
+private val TopTabs = listOf(
+    TopTabItem(RouteMesa, "Mesa ao Vivo", "Mesa", "nav_mesa"),
+    TopTabItem(RoutePadroes, "Padrões & Surf", "Surf & Padrões", "nav_padroes"),
+    TopTabItem(RouteEstrategias, "Estratégias & IA", "IA", "nav_estrategias"),
+    TopTabItem(RouteNavegador, "Navegador", "Navegador", "nav_navegador")
 )
 
 class MainActivity : ComponentActivity() {
@@ -218,164 +238,112 @@ fun RoletaVisionApp(viewModel: MainViewModel = viewModel()) {
     val isOnBrowser = currentDest?.hasRoute<RouteNavegador>() == true
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useRail = maxWidth >= 600.dp
+        val isWide = maxWidth >= 600.dp
 
         Scaffold(
             containerColor = ObsidianBg,
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            bottomBar = {
-                if (!useRail && !isOnBrowser) {
-                    NavigationBar(
-                        containerColor = ObsidianSurface,
-                        contentColor = SlateText,
-                        tonalElevation = 0.dp
-                    ) {
-                        TopNavItems.forEach { item ->
-                            val selected = when (item.route) {
-                                RouteMesa -> currentDest?.hasRoute<RouteMesa>() == true
-                                RoutePadroes -> currentDest?.hasRoute<RoutePadroes>() == true
-                                RouteEstrategias -> currentDest?.hasRoute<RouteEstrategias>() == true
-                                RouteNavegador -> currentDest?.hasRoute<RouteNavegador>() == true
-                                else -> false
-                            }
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTo(item.route) },
-                                icon = { Icon(item.icon, contentDescription = item.label) },
-                                label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = PlayerBlueBright,
-                                    selectedTextColor = PlayerBlueBright,
-                                    indicatorColor = PlayerBlueBg,
-                                    unselectedIconColor = SlateMuted,
-                                    unselectedTextColor = SlateMuted
-                                ),
-                                modifier = Modifier.testTag(item.testTag)
-                            )
-                        }
-                    }
+            topBar = {
+                if (!isOnBrowser) {
+                    RoletaVisionTopHeader(
+                        currentDestRoute = when {
+                            currentDest?.hasRoute<RoutePadroes>() == true -> RoutePadroes
+                            currentDest?.hasRoute<RouteEstrategias>() == true -> RouteEstrategias
+                            currentDest?.hasRoute<RouteNavegador>() == true -> RouteNavegador
+                            else -> RouteMesa
+                        },
+                        isWide = isWide,
+                        onSelectTab = { navigateTo(it) },
+                        onOpenBrowser = { navigateTo(RouteNavegador) }
+                    )
                 }
             }
         ) { innerPadding ->
-            Row(
+            NavHost(
+                navController = navController,
+                startDestination = RouteMesa,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                if (useRail) {
-                    NavigationRail(
-                        containerColor = ObsidianSurface,
-                        contentColor = SlateText
-                    ) {
-                        TopNavItems.forEach { item ->
-                            val selected = when (item.route) {
-                                RouteMesa -> currentDest?.hasRoute<RouteMesa>() == true
-                                RoutePadroes -> currentDest?.hasRoute<RoutePadroes>() == true
-                                RouteEstrategias -> currentDest?.hasRoute<RouteEstrategias>() == true
-                                RouteNavegador -> currentDest?.hasRoute<RouteNavegador>() == true
-                                else -> false
-                            }
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { navigateTo(item.route) },
-                                icon = { Icon(item.icon, contentDescription = item.label) },
-                                label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = PlayerBlueBright,
-                                    selectedTextColor = PlayerBlueBright,
-                                    indicatorColor = PlayerBlueBg,
-                                    unselectedIconColor = SlateMuted,
-                                    unselectedTextColor = SlateMuted
-                                ),
-                                modifier = Modifier.testTag("${item.testTag}_rail")
+                composable<RouteMesa> {
+                    LiveTableScreen(
+                        state = state,
+                        onOpenPreload = { showPreloadDialog = true },
+                        onOpenCorrectLast = { showCorrectDialog = true },
+                        onOpenBankrollConfig = { showBankrollDialog = true },
+                        onUpdateBankrollConfig = { viewModel.updateBankrollConfig(it) },
+                        onAddManualRound = { outcome, pTotal, bTotal, winNum, betPlaced, onErr ->
+                            viewModel.addManualRound(
+                                outcome = outcome,
+                                playerTotal = pTotal,
+                                bankerTotal = bTotal,
+                                winningTotal = winNum,
+                                countAsPlacedBet = betPlaced,
+                                onError = onErr
                             )
-                        }
-                    }
+                        },
+                        onSubmitQuickCommand = { cmd, winNum, betPlaced, onErr, onOk ->
+                            viewModel.submitQuickCommand(
+                                rawCommand = cmd,
+                                selectedWinningNum = winNum,
+                                countAsPlacedBet = betPlaced,
+                                onError = onErr,
+                                onSuccess = onOk
+                            )
+                        },
+                        onUndoLast = { viewModel.undoLastRound() },
+                        onResetSession = { viewModel.resetSessionZeroPercent() },
+                        onResetAllClearMemory = { viewModel.resetAllClearMemory() },
+                        onLoadSample = { viewModel.loadSampleSession() },
+                        onToggleSound = { viewModel.setSoundAlertsEnabled(it) }
+                    )
                 }
 
-                NavHost(
-                    navController = navController,
-                    startDestination = RouteMesa,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                ) {
-                    composable<RouteMesa> {
-                        LiveTableScreen(
-                            state = state,
-                            onOpenBrowser = { navigateTo(RouteNavegador) },
-                            onOpenPreload = { showPreloadDialog = true },
-                            onOpenCorrectLast = { showCorrectDialog = true },
-                            onOpenBankrollConfig = { showBankrollDialog = true },
-                            onAddManualRound = { outcome, winNum, betPlaced, onErr ->
-                                viewModel.addManualRound(
-                                    outcome = outcome,
-                                    winningTotal = winNum,
-                                    countAsPlacedBet = betPlaced,
-                                    onError = onErr
-                                )
-                            },
-                            onSubmitQuickCommand = { cmd, winNum, betPlaced, onErr, onOk ->
-                                viewModel.submitQuickCommand(
-                                    rawCommand = cmd,
-                                    selectedWinningNum = winNum,
-                                    countAsPlacedBet = betPlaced,
-                                    onError = onErr,
-                                    onSuccess = onOk
-                                )
-                            },
-                            onUndoLast = { viewModel.undoLastRound() },
-                            onResetSession = { viewModel.resetSessionZeroPercent() },
-                            onLoadSample = { viewModel.loadSampleSession() },
-                            onToggleSound = { viewModel.setSoundAlertsEnabled(it) }
-                        )
-                    }
+                composable<RoutePadroes> {
+                    PatternsScreen(state = state)
+                }
 
-                    composable<RoutePadroes> {
-                        PatternsScreen(state = state)
-                    }
+                composable<RouteEstrategias> {
+                    StrategiesLearningScreen(
+                        state = state,
+                        onRunSelfTests = { viewModel.runSelfTests() },
+                        onExportJsonBackup = {
+                            exportJsonLauncher.launch("roletavision-bacbo-backup.json")
+                        },
+                        onExportCsv = {
+                            exportCsvLauncher.launch("roletavision-bacbo-historico.csv")
+                        },
+                        onImportJsonBackup = {
+                            importJsonLauncher.launch(arrayOf("application/json", "*/*"))
+                        },
+                        onClearPersistentMemory = { viewModel.clearGlobalMemory() }
+                    )
+                }
 
-                    composable<RouteEstrategias> {
-                        StrategiesLearningScreen(
-                            state = state,
-                            onRunSelfTests = { viewModel.runSelfTests() },
-                            onExportJsonBackup = {
-                                exportJsonLauncher.launch("roletavision-bacbo-backup.json")
-                            },
-                            onExportCsv = {
-                                exportCsvLauncher.launch("roletavision-bacbo-historico.csv")
-                            },
-                            onImportJsonBackup = {
-                                importJsonLauncher.launch(arrayOf("application/json", "*/*"))
-                            },
-                            onClearPersistentMemory = { viewModel.clearGlobalMemory() }
-                        )
-                    }
-
-                    composable<RouteNavegador> {
-                        IntegratedBrowserScreen(
-                            state = state,
-                            onAddManualRound = { outcome, winNum, betPlaced, onErr ->
-                                viewModel.addManualRound(
-                                    outcome = outcome,
-                                    winningTotal = winNum,
-                                    countAsPlacedBet = betPlaced,
-                                    onError = onErr
-                                )
-                            },
-                            onCaptureBrowserPrint = { bitmap ->
-                                viewModel.scanScreenshotBitmap(bitmap, cropIsPlateOnly = false) {
-                                    showPreloadDialog = true
-                                }
-                            },
-                            onUndoLast = { viewModel.undoLastRound() },
-                            onResetSession = { viewModel.resetSessionZeroPercent() },
-                            onOpenPreload = { showPreloadDialog = true },
-                            onSetBrowserUrl = { viewModel.setBrowserUrl(it) },
-                            onReturnToDashboard = { navigateTo(RouteMesa) }
-                        )
-                    }
+                composable<RouteNavegador> {
+                    IntegratedBrowserScreen(
+                        state = state,
+                        onAddManualRound = { outcome, winNum, betPlaced, onErr ->
+                            viewModel.addManualRound(
+                                outcome = outcome,
+                                winningTotal = winNum,
+                                countAsPlacedBet = betPlaced,
+                                onError = onErr
+                            )
+                        },
+                        onCaptureBrowserPrint = { bitmap ->
+                            viewModel.scanScreenshotBitmap(bitmap, cropIsPlateOnly = false) {
+                                showPreloadDialog = true
+                            }
+                        },
+                        onUndoLast = { viewModel.undoLastRound() },
+                        onResetSession = { viewModel.resetSessionZeroPercent() },
+                        onOpenPreload = { showPreloadDialog = true },
+                        onSetBrowserUrl = { viewModel.setBrowserUrl(it) },
+                        onReturnToDashboard = { navigateTo(RouteMesa) }
+                    )
                 }
             }
         }
@@ -426,5 +394,161 @@ fun RoletaVisionApp(viewModel: MainViewModel = viewModel()) {
             onSave = { viewModel.updateBankrollConfig(it) },
             onDismiss = { showBankrollDialog = false }
         )
+    }
+}
+
+@Composable
+private fun RoletaVisionTopHeader(
+    currentDestRoute: Any,
+    isWide: Boolean,
+    onSelectTab: (Any) -> Unit,
+    onOpenBrowser: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(ObsidianBg.copy(alpha = 0.97f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 58.dp)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onSelectTab(RouteMesa) }
+                    .padding(end = 6.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_art_1797000395767),
+                    contentDescription = "RoletaVision",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .border(1.dp, TieGold.copy(alpha = 0.55f), CircleShape)
+                )
+                Text(
+                    text = "RoletaVision",
+                    fontFamily = OutfitFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = SlateText
+                )
+            }
+
+            if (isWide) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TopTabs.forEach { tab ->
+                        val selected = currentDestRoute == tab.route
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clickable { onSelectTab(tab.route) }
+                                .padding(horizontal = 6.dp)
+                                .testTag(tab.testTag),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = tab.wideLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (selected) SlateText else SlateMuted
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(48.dp)
+                                    .height(2.dp)
+                                    .background(if (selected) TieGoldBright else Color.Transparent)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Button(
+                onClick = onOpenBrowser,
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = EmeraldWin,
+                    contentColor = DarkInk
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .heightIn(min = 38.dp)
+                    .testTag("top_open_browser_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Language,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = DarkInk
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (isWide) "Abrir Navegador" else "Navegador",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DarkInk
+                )
+            }
+        }
+
+        if (!isWide) {
+            HorizontalDivider(thickness = 1.dp, color = BorderSlate)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+            ) {
+                TopTabs.forEach { tab ->
+                    val selected = currentDestRoute == tab.route
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 44.dp)
+                            .clickable { onSelectTab(tab.route) }
+                            .testTag(tab.testTag),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = tab.compactLabel,
+                                fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (selected) SlateText else SlateMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(if (selected) TieGoldBright else Color.Transparent)
+                        )
+                    }
+                }
+            }
+        }
+
+        HorizontalDivider(thickness = 1.dp, color = BorderSlate)
     }
 }

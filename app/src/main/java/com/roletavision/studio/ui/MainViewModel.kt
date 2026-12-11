@@ -337,6 +337,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun resetAllClearMemory() {
+        viewModelScope.launch {
+            previousProbs = null
+            previousDecision = null
+            repository.resetSessionZeroPercent()
+            repository.clearPersistentMemory()
+            _uiState.update {
+                it.copy(
+                    lastLiveResultAtMs = null,
+                    statusBannerMessage = "Mesa e memória contínua global limpas a 0%."
+                )
+            }
+        }
+    }
+
     fun loadSampleSession() {
         importBatchItems(sampleItems, replace = true)
         _uiState.update { it.copy(statusBannerMessage = "Mesa de demonstração Kwanzabet (32 jogadas) carregada.") }

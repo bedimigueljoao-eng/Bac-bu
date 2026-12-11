@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -50,6 +49,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -59,13 +60,14 @@ import androidx.compose.material.icons.filled.Splitscreen
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -86,26 +88,42 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.roletavision.studio.engine.BacBoBetOption
 import com.roletavision.studio.engine.BacBoOutcome
+import com.roletavision.studio.engine.BreakdownStat
 import com.roletavision.studio.engine.EntryDecision
 import com.roletavision.studio.engine.formatBetOptionShort
+import com.roletavision.studio.engine.formatOutcomeShort
 import com.roletavision.studio.ui.MainUiState
 import com.roletavision.studio.ui.theme.BankerRed
+import com.roletavision.studio.ui.theme.BankerRedBright
+import com.roletavision.studio.ui.theme.BankerRedLight
 import com.roletavision.studio.ui.theme.BorderSlate
+import com.roletavision.studio.ui.theme.BorderSubtle
+import com.roletavision.studio.ui.theme.DarkInk
+import com.roletavision.studio.ui.theme.EmeraldBright
+import com.roletavision.studio.ui.theme.EmeraldLight
 import com.roletavision.studio.ui.theme.EmeraldWin
 import com.roletavision.studio.ui.theme.EmeraldWinBg
+import com.roletavision.studio.ui.theme.JetBrainsMonoFamily
 import com.roletavision.studio.ui.theme.ObsidianBg
-import com.roletavision.studio.ui.theme.ObsidianElevated
+import com.roletavision.studio.ui.theme.ObsidianCard
 import com.roletavision.studio.ui.theme.ObsidianSurface
 import com.roletavision.studio.ui.theme.PlayerBlue
 import com.roletavision.studio.ui.theme.PlayerBlueBright
+import com.roletavision.studio.ui.theme.PlayerBlueLight
 import com.roletavision.studio.ui.theme.RoseLoss
 import com.roletavision.studio.ui.theme.RoseLossBg
+import com.roletavision.studio.ui.theme.SlateDim
 import com.roletavision.studio.ui.theme.SlateMuted
+import com.roletavision.studio.ui.theme.SlateSecondary
 import com.roletavision.studio.ui.theme.SlateText
 import com.roletavision.studio.ui.theme.TieGold
+import com.roletavision.studio.ui.theme.TieGoldBg
 import com.roletavision.studio.ui.theme.TieGoldBright
+import com.roletavision.studio.ui.theme.TieGoldLight
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Locale
@@ -155,7 +173,7 @@ fun IntegratedBrowserScreen(
     var loadProgress by remember { mutableIntStateOf(100) }
     var sslWarning by remember { mutableStateOf<String?>(null) }
 
-    val splitPresets = remember { listOf(0.56f, 0.45f, 0.66f) }
+    val splitPresets = remember { listOf(0.54f, 0.44f, 0.64f) }
     var splitPresetIdx by remember { mutableIntStateOf(0) }
     val currentSplitRatio = splitPresets[splitPresetIdx]
 
@@ -182,7 +200,7 @@ fun IntegratedBrowserScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(ObsidianSurface)
+                .background(ObsidianBg)
                 .border(1.dp, BorderSlate)
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -206,7 +224,7 @@ fun IntegratedBrowserScreen(
                     value = urlInput,
                     onValueChange = { urlInput = it },
                     singleLine = true,
-                    placeholder = { Text("https://www.kwanzabet.ao") },
+                    placeholder = { Text("https://www.kwanzabet.ao", fontSize = 11.sp) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(
                         onGo = {
@@ -217,7 +235,7 @@ fun IntegratedBrowserScreen(
                             webViewRef?.loadUrl(normalized)
                         }
                     ),
-                    textStyle = MaterialTheme.typography.bodySmall,
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFamily),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("browser_url_input")
@@ -243,7 +261,7 @@ fun IntegratedBrowserScreen(
                 }
             }
 
-            // Control strip (Print-only manual reader — zero automatic scanning or tokens)
+            // Print-only action strip matching original split-screen controls
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -263,38 +281,43 @@ fun IntegratedBrowserScreen(
                                 if (bmp != null) {
                                     onCaptureBrowserPrint(bmp)
                                 } else {
-                                    quickStatusMsg = "Não foi possível capturar a vista; use Print / Lote da galeria."
+                                    quickStatusMsg = "Use Print / Lote da galeria."
                                 }
                             }
                         }
                     },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldWin),
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldWin, contentColor = DarkInk),
                     modifier = Modifier.testTag("browser_capture_print_button")
                 ) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(15.dp), tint = ObsidianBg)
+                    Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(14.dp), tint = DarkInk)
                     Spacer(Modifier.width(4.dp))
-                    Text("Ler Print", color = ObsidianBg, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text("Ler Print", color = DarkInk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
                     onClick = onOpenPreload,
+                    shape = RoundedCornerShape(6.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier.testTag("browser_preload_top_button")
                 ) {
-                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Print / Lote", style = MaterialTheme.typography.labelSmall)
+                    Text("Print / Lote", fontSize = 11.sp, color = SlateText)
                 }
 
                 OutlinedButton(
                     onClick = { splitPresetIdx = (splitPresetIdx + 1) % splitPresets.size },
+                    shape = RoundedCornerShape(6.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier.testTag("browser_split_toggle")
                 ) {
-                    Icon(Icons.Default.Splitscreen, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Default.Splitscreen, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Tela ${(currentSplitRatio * 100).roundToInt()}%", style = MaterialTheme.typography.labelSmall)
+                    Text("Tela ${(currentSplitRatio * 100).roundToInt()}%", fontSize = 11.sp, color = SlateText)
                 }
 
                 OutlinedButton(
@@ -304,21 +327,24 @@ fun IntegratedBrowserScreen(
                         onSetBrowserUrl(DEFAULT_KWANZABET_URL)
                         webViewRef?.loadUrl(DEFAULT_KWANZABET_URL)
                     },
+                    shape = RoundedCornerShape(6.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier.testTag("browser_kwanzabet_preset")
                 ) {
-                    Text("Kwanzabet", style = MaterialTheme.typography.labelSmall)
+                    Text("Kwanzabet", fontSize = 11.sp, color = SlateText)
                 }
 
                 Button(
                     onClick = onReturnToDashboard,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PlayerBlue),
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TieGoldBright, contentColor = DarkInk),
                     modifier = Modifier.testTag("browser_return_dashboard")
                 ) {
-                    Icon(Icons.Default.Dashboard, contentDescription = null, modifier = Modifier.size(15.dp), tint = Color.White)
+                    Icon(Icons.Default.Dashboard, contentDescription = null, modifier = Modifier.size(14.dp), tint = DarkInk)
                     Spacer(Modifier.width(4.dp))
-                    Text("Painel", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                    Text("Painel", color = DarkInk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -329,14 +355,14 @@ fun IntegratedBrowserScreen(
                         .fillMaxWidth()
                         .height(3.dp),
                     color = PlayerBlueBright,
-                    trackColor = ObsidianBg
+                    trackColor = ObsidianSurface
                 )
             }
 
             if (sslWarning != null) {
                 Text(
                     text = sslWarning ?: "",
-                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 10.sp,
                     color = RoseLoss,
                     maxLines = 2
                 )
@@ -426,14 +452,17 @@ fun IntegratedBrowserScreen(
             )
         }
 
-        // 3. Bottom Split Pane: Compact Bac Bo Decision & Print/Manual Controls
+        // 3. Bottom Split Pane matching exact original split-screen cockpit (App.tsx lines 1004-1200)
         val strat = state.analysis.strategies
+        val stats = state.analysis.statistics
+        val surf = state.analysis.streaks.surf
         val isEntry = strat.entryDecision == EntryDecision.PODES_APOSTAR
         val bannerBg by animateColorAsState(
-            targetValue = if (isEntry) EmeraldWinBg else RoseLossBg,
+            targetValue = if (isEntry) EmeraldWinBg.copy(alpha = 0.65f) else ObsidianCard,
             label = "browser_banner_bg"
         )
-        val bannerBorder = if (isEntry) EmeraldWin else RoseLoss
+        val bannerBorder = if (isEntry) EmeraldWin.copy(alpha = 0.6f) else TieGold.copy(alpha = 0.45f)
+        val passedCount = strat.entryGateChecks.count { it.passed }
 
         Column(
             modifier = Modifier
@@ -442,113 +471,222 @@ fun IntegratedBrowserScreen(
                 .background(ObsidianBg)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Row(
+            // Compact Decision Banner
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(bannerBg)
-                    .border(1.dp, bannerBorder, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .border(1.dp, bannerBorder, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(if (isEntry) EmeraldWin else TieGold.copy(alpha = 0.22f))
+                                .border(1.dp, if (isEntry) EmeraldBright else TieGold.copy(alpha = 0.5f), RoundedCornerShape(5.dp))
+                                .padding(horizontal = 6.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = if (isEntry) "PODES APOSTAR" else "NÃO APOSTAR",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isEntry) DarkInk else TieGoldLight
+                            )
+                        }
+                        Text(
+                            text = formatBetOptionShort(strat.recommendedBet),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SlateText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isEntry) {
+                                String.format(Locale.US, "%.1f%% ±%d%%", strat.realisticProbPct, strat.uncertaintyPct)
+                            } else {
+                                "$passedCount/${strat.entryGateChecks.size} crit."
+                            },
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SlateSecondary
+                        )
+                    }
                     Text(
-                        text = if (isEntry) "PODES APOSTAR" else "NÃO APOSTAR",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = bannerBorder,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = strat.reasons.firstOrNull() ?: state.cycleStatus.label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SlateText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = surf.recommendation.name,
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.sp,
+                        color = TieGoldBright
                     )
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = formatBetOptionShort(strat.recommendedBet),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = String.format(Locale.US, "%.1f%%", strat.realisticProbPct),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = bannerBorder
-                    )
+                Text(
+                    text = if (isEntry) {
+                        "${strat.stakeSplitLabel} · ${state.analysis.derivedRoads.summary}"
+                    } else {
+                        strat.blockedReason ?: state.analysis.derivedRoads.summary
+                    },
+                    fontSize = 10.sp,
+                    color = SlateSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // Compact Last 5 Cards
+            val last5 = stats.last5Evaluations
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (i in 0 until 5) {
+                    val ev = last5.getOrNull(i)
+                    if (ev == null) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(ObsidianBg)
+                                .border(1.dp, BorderSlate, RoundedCornerShape(6.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("—", fontSize = 10.sp, color = SlateDim)
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (ev.hit) EmeraldWinBg.copy(alpha = 0.4f) else RoseLossBg.copy(alpha = 0.4f))
+                                .border(
+                                    1.dp,
+                                    if (ev.hit) EmeraldWin.copy(alpha = 0.5f) else RoseLoss.copy(alpha = 0.5f),
+                                    RoundedCornerShape(6.dp)
+                                )
+                                .padding(4.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("#${ev.roundNumber}", fontFamily = JetBrainsMonoFamily, fontSize = 8.sp, color = SlateSecondary)
+                                Icon(
+                                    imageVector = if (ev.hit) Icons.Default.CheckCircle else Icons.Default.Close,
+                                    contentDescription = null,
+                                    tint = if (ev.hit) EmeraldBright else RoseLoss,
+                                    modifier = Modifier.size(10.dp)
+                                )
+                            }
+                            Text(
+                                text = "${formatBetOptionShort(ev.predictedBet)}→${formatOutcomeShort(ev.actualOutcome)}",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 8.sp,
+                                color = SlateSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (ev.hit) "CERTO" else "ERRADO",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (ev.hit) EmeraldBright else RoseLoss
+                            )
+                        }
+                    }
                 }
             }
 
-            val last5 = state.analysis.statistics.last5Evaluations
+            // 4-Column Quick % by Color + Doubles
+            val statP = stats.byOption[BacBoOutcome.P] ?: BreakdownStat("Azul")
+            val statB = stats.byOption[BacBoOutcome.B] ?: BreakdownStat("Verm.")
+            val statT = stats.byOption[BacBoOutcome.T] ?: BreakdownStat("Amar.")
+            val statPT = stats.byBetOption[BacBoBetOption.PT] ?: BreakdownStat("PT")
+            val statBT = stats.byBetOption[BacBoBetOption.BT] ?: BreakdownStat("BT")
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                QuickColorStatTile("AZUL", statP, PlayerBlue.copy(alpha = 0.35f), PlayerBlueBright, Modifier.weight(1f))
+                QuickColorStatTile("VERM.", statB, BankerRed.copy(alpha = 0.35f), BankerRedBright, Modifier.weight(1f))
+                QuickColorStatTile("AMAR.", statT, TieGold.copy(alpha = 0.35f), TieGoldBright, Modifier.weight(1f))
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(ObsidianCard)
+                        .border(1.dp, BorderSubtle, RoundedCornerShape(6.dp))
+                        .padding(5.dp)
+                ) {
+                    Text("DUPLAS", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = SlateText)
+                    Text("A+E ${statPT.hitRatePct.toInt()}%", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = PlayerBlueLight)
+                    Text("V+E ${statBT.hitRatePct.toInt()}%", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = BankerRedLight)
+                }
+            }
+
+            // Single-row 2..12 Amber selector matching App.tsx
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                (2..12).forEach { num ->
+                    val selected = selectedNum == num
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 34.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(if (selected) TieGoldBright else ObsidianCard)
+                            .border(1.dp, if (selected) TieGoldBright else BorderSubtle, RoundedCornerShape(5.dp))
+                            .clickable { selectedNum = if (selected) null else num },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = num.toString(),
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 10.sp,
+                            color = if (selected) DarkInk else SlateSecondary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable(enabled = strat.recommendedBet != BacBoBetOption.NONE) {
+                        countAsBet = !countAsBet
+                    }
                 ) {
-                    Text("Últ.5:", style = MaterialTheme.typography.labelSmall, color = SlateMuted)
-                    for (i in 0 until 5) {
-                        val item = last5.getOrNull(i)
-                        val color = when {
-                            item == null -> BorderSlate
-                            item.hit -> EmeraldWin
-                            else -> RoseLoss
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(12.dp)
-                                .clip(CircleShape)
-                                .background(color)
-                        )
-                    }
+                    Checkbox(
+                        checked = countAsBet && strat.recommendedBet != BacBoBetOption.NONE,
+                        enabled = strat.recommendedBet != BacBoBetOption.NONE,
+                        onCheckedChange = { countAsBet = it },
+                        colors = CheckboxDefaults.colors(checkedColor = EmeraldWin, checkmarkColor = DarkInk)
+                    )
                     Text(
-                        text = "· ${state.rounds.size} jog.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SlateText
+                        text = if (strat.recommendedBet == BacBoBetOption.NONE) "Sem entrada (só registo)" else "Contar como aposta efetiva",
+                        fontSize = 10.sp,
+                        color = SlateSecondary
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = if (countAsBet) "Apostar" else "Obs.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SlateMuted
-                    )
-                    Switch(checked = countAsBet, onCheckedChange = { countAsBet = it })
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                (2..12).forEach { num ->
-                    val selected = selectedNum == num
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (selected) PlayerBlue else ObsidianElevated)
-                            .border(1.dp, if (selected) PlayerBlueBright else BorderSlate, RoundedCornerShape(8.dp))
-                            .clickable { selectedNum = if (selected) null else num }
-                            .padding(horizontal = 10.dp, vertical = 7.dp)
-                    ) {
-                        Text(
-                            text = num.toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) Color.White else SlateText,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+                Text(
+                    text = String.format(Locale.US, "%.1fms", state.analysis.analysisDurationMs),
+                    fontFamily = JetBrainsMonoFamily,
+                    fontSize = 10.sp,
+                    color = SlateMuted
+                )
             }
 
             Row(
@@ -560,81 +698,111 @@ fun IntegratedBrowserScreen(
                         onAddManualRound(BacBoOutcome.P, selectedNum, countAsBet) { quickStatusMsg = it }
                         selectedNum = null
                     },
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = PlayerBlue),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(44.dp)
                         .testTag("browser_add_player")
                 ) {
-                    Text("+ AZUL", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(if (selectedNum != null) "+ AZUL ($selectedNum)" else "+ AZUL", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Button(
                     onClick = {
                         onAddManualRound(BacBoOutcome.T, selectedNum, countAsBet) { quickStatusMsg = it }
                         selectedNum = null
                     },
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = TieGold),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(44.dp)
                         .testTag("browser_add_tie")
                 ) {
-                    Text("+ AMAR.", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(if (selectedNum != null) "+ AMAR ($selectedNum)" else "+ AMAR.", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Button(
                     onClick = {
                         onAddManualRound(BacBoOutcome.B, selectedNum, countAsBet) { quickStatusMsg = it }
                         selectedNum = null
                     },
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = BankerRed),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(44.dp)
                         .testTag("browser_add_banker")
                 ) {
-                    Text("+ VERM.", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(if (selectedNum != null) "+ VERM ($selectedNum)" else "+ VERM.", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
             if (quickStatusMsg != null) {
                 Text(
                     text = quickStatusMsg ?: "",
-                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 10.sp,
                     color = TieGoldBright
                 )
             }
 
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 OutlinedButton(
                     onClick = onOpenPreload,
+                    shape = RoundedCornerShape(8.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
                     modifier = Modifier.testTag("browser_preload_button")
                 ) {
-                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Print / Lote")
+                    Text("Print / Lote", fontSize = 11.sp, color = SlateText)
                 }
                 OutlinedButton(
                     onClick = onUndoLast,
                     enabled = state.rounds.isNotEmpty(),
+                    shape = RoundedCornerShape(8.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
                     modifier = Modifier.testTag("browser_undo_button")
                 ) {
-                    Icon(Icons.Default.Undo, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Undo, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Desfazer")
+                    Text("Desfazer", fontSize = 11.sp, color = SlateText)
                 }
                 OutlinedButton(
                     onClick = onResetSession,
+                    shape = RoundedCornerShape(8.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, TieGold.copy(alpha = 0.45f)),
                     modifier = Modifier.testTag("browser_reset_button")
                 ) {
-                    Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(14.dp), tint = TieGoldLight)
                     Spacer(Modifier.width(4.dp))
-                    Text("Zerar 0%")
+                    Text("Zerar 0%", fontSize = 11.sp, color = TieGoldLight)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun QuickColorStatTile(
+    title: String,
+    stat: BreakdownStat,
+    borderColor: Color,
+    titleColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(ObsidianCard)
+            .border(1.dp, borderColor, RoundedCornerShape(6.dp))
+            .padding(5.dp)
+    ) {
+        Text(title, fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = titleColor)
+        Text("${stat.hitRatePct.toInt()}% OK", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = EmeraldBright)
+        Text("${stat.errorRatePct.toInt()}% Err", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = RoseLoss)
     }
 }
 
