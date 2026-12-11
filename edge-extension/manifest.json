@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "RoletaVision Studio — Leitor de Prints Bac Bo",
+  "version": "2.0.0",
+  "description": "Leitor único offline por prints da grelha Bead Plate e entrada em lote para Bac Bo, sem tokens nem leitura automática.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "RoletaVision Studio — Leitor de Prints Bac Bo",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  }
+}

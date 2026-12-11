@@ -1,0 +1,2 @@
+-keep class com.roletavision.studio.engine.** { *; }
+-keep class com.roletavision.studio.data.** { *; }

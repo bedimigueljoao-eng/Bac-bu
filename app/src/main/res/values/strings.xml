@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RoletaVision Studio</string>
+    <string name="app_subtitle">Analisador ao vivo · Mesa e Estradas</string>
+    <string name="nav_live_mesa">Mesa</string>
+    <string name="nav_patterns">Surf &amp; Padrões</string>
+    <string name="nav_learning">Estratégias &amp; IA</string>
+    <string name="nav_browser">Navegador</string>
+    <string name="default_browser_url">https://www.kwanzabet.ao</string>
+    <string name="action_load_print">Carregar Print</string>
+    <string name="action_open_browser">Navegador</string>
+    <string name="action_undo">Desfazer</string>
+    <string name="action_reset_session">Zerar Sessão (0%)</string>
+    <string name="action_clear_all">Limpar Tudo</string>
+    <string name="action_example">Exemplo</string>
+    <string name="action_run_tests">TESTAR LÓGICA</string>
+    <string name="decision_bet">PODES APOSTAR</string>
+    <string name="decision_wait">NÃO APOSTAR · AGUARDAR</string>
+</resources>
