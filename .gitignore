@@ -1,8 +1,17 @@
-node_modules/
+# Build outputs & Gradle caches
 build/
-dist/
-coverage/
+**/build/
+.gradle/
+.kotlin/
+.build-outputs/
+*.iml
+.idea/
+
+# Local environment & generated keystores
 .DS_Store
 *.log
 .env*
 !.env.example
+local.properties
+debug.keystore
+!debug.keystore.base64
